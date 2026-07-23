@@ -7,6 +7,7 @@ export default function App() {
   const [orders, setOrders] = useState([]);
   const [customer, setCustomer] = useState("");
   const [items, setItems] = useState([{ name: "", price: "", qty: 1 }]);
+  const [discountCode, setDiscountCode] = useState("");
   const [error, setError] = useState(null);
 
   const load = () =>
@@ -38,6 +39,7 @@ export default function App() {
         qty: parseInt(i.qty, 10) || 0,
       })),
     };
+    if (discountCode.trim()) payload.discountCode = discountCode.trim();
     const res = await fetch("/api/orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -50,6 +52,7 @@ export default function App() {
     }
     setCustomer("");
     setItems([{ name: "", price: "", qty: 1 }]);
+    setDiscountCode("");
     load();
   };
 
@@ -91,6 +94,11 @@ export default function App() {
             />
           </div>
         ))}
+        <input
+          placeholder="Discount code (optional, e.g. SAVE10)"
+          value={discountCode}
+          onChange={(e) => setDiscountCode(e.target.value)}
+        />
         <div className="actions">
           <button
             type="button"
@@ -117,6 +125,11 @@ export default function App() {
                   {" "}
                   · {o.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}
                 </span>
+                {o.discount_code && (
+                  <span className="discount-chip">
+                    {o.discount_code} −{o.discount_percent}%
+                  </span>
+                )}
               </div>
               <div className="right">
                 <span className={`status ${o.status}`}>{o.status}</span>
