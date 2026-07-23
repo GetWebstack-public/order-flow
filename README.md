@@ -25,8 +25,8 @@ the order `processed`. The client polls the API and renders live status.
 
 | Directory | What it is |
 |---|---|
-| `server/` | Express REST API (`POST /api/orders`, `GET /api/orders`) |
-| `worker/` | Queue consumer computing totals |
+| `server/` | Python/Flask REST API (`POST /api/orders`, `GET /api/orders`) |
+| `worker/` | Node.js queue consumer computing totals |
 | `client/` | React UI (order form + live order list) |
 
 ## Running locally
@@ -37,7 +37,7 @@ override via `DATABASE_URL` / `REDIS_URL`).
 
 ```bash
 # terminal 1 — API (auto-creates schema + demo seed rows on boot)
-cd server && npm install && npm start
+cd server && pip install -r requirements.txt && python app.py
 
 # terminal 2 — worker
 cd worker && npm install && npm start
