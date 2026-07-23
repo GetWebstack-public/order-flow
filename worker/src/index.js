@@ -18,9 +18,15 @@ function computeTotalCents(items) {
   return items.reduce((sum, item) => sum + item.priceCents * item.qty, 0);
 }
 
+function applyDiscount(subtotalCents, percent) {
+  if (!percent) return subtotalCents;
+  return Math.round((subtotalCents * (100 - percent)) / 100);
+}
+
 async function processJob(raw) {
-  const { orderId, items } = JSON.parse(raw);
-  const totalCents = computeTotalCents(items);
+  const { orderId, items, discountPercent } = JSON.parse(raw);
+  const subtotalCents = computeTotalCents(items);
+  const totalCents = applyDiscount(subtotalCents, discountPercent);
   await pool.query(
     "UPDATE orders SET total_cents = $1, status = 'processed' WHERE id = $2",
     [totalCents, orderId]

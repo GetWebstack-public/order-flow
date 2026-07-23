@@ -15,6 +15,8 @@ REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
 PORT = int(os.environ.get("PORT", 4000))
 QUEUE = "order-jobs"
 
+DISCOUNT_CODES = {"SAVE10": 10, "SAVE25": 25}
+
 pool = psycopg2.pool.SimpleConnectionPool(1, 5, DATABASE_URL)
 queue = redis_lib.from_url(REDIS_URL, decode_responses=True)
 
@@ -53,6 +55,14 @@ def ensure_schema():
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         );
         """,
+        fetch=False,
+    )
+    query(
+        "ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_code TEXT",
+        fetch=False,
+    )
+    query(
+        "ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_percent INTEGER",
         fetch=False,
     )
 
@@ -112,15 +122,27 @@ def create_order():
                 422,
             )
 
+    code = None
+    percent = None
+    discount_code = body.get("discountCode")
+    if discount_code is not None and str(discount_code).strip():
+        code = str(discount_code).strip().upper()
+        percent = DISCOUNT_CODES.get(code)
+        if percent is None:
+            return jsonify({"error": f"unknown discount code: {code}"}), 422
+
     (order,) = query(
         """
-        INSERT INTO orders (customer, items, status)
-        VALUES (%s, %s, 'pending') RETURNING *
+        INSERT INTO orders (customer, items, status, discount_code, discount_percent)
+        VALUES (%s, %s, 'pending', %s, %s) RETURNING *
         """,
-        (customer.strip(), json.dumps(items)),
+        (customer.strip(), json.dumps(items), code, percent),
     )
 
-    queue.lpush(QUEUE, json.dumps({"orderId": order["id"], "items": items}))
+    queue.lpush(
+        QUEUE,
+        json.dumps({"orderId": order["id"], "items": items, "discount_percent": percent}),
+    )
 
     return jsonify(serialize(order)), 201
 

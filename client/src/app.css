@@ -100,6 +100,16 @@ button.primary {
   background: #d9f2e2;
   color: #1e7a45;
 }
+.discount-chip {
+  display: inline-block;
+  margin-left: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: #e4e9ff;
+  color: #2749d6;
+}
 .total {
   font-weight: 600;
   min-width: 64px;
